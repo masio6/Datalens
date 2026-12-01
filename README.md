@@ -1,16 +1,17 @@
 # DataLens
 
-**DataLens** to aplikacja full-stack do przeglądania, wyszukiwania i filtrowania zamówień. Projekt łączy frontend w Angularze, REST API w Spring Boot oraz bazę PostgreSQL. Usługi można uruchomić lokalnie za pomocą Docker Compose.
-Projekt ma na celu zaprezentowanie płynnie działającej listy na sporej liczbie elementów.
+DataLens to aplikacja full-stack do przeglądania, wyszukiwania i filtrowania zamówień. Projekt łączy frontend w Angularze, REST API w Spring Boot oraz bazę PostgreSQL. Usługi można uruchomić lokalnie za pomocą Docker Compose.
+
+Głównym celem projektu jest wygodne i płynne przeglądanie długiej listy zamówień. Aplikacja obsługuje filtrowanie i stronicowanie, dzięki czemu użytkownik może zawęzić wyniki, a API zwraca wybraną stronę danych zamiast całej listy naraz. Ogranicza to ilość danych przesyłanych i wyświetlanych jednocześnie. Rzeczywistą wydajność przy dużym obciążeniu można ocenić na podstawie pomiarów.
+
 ## Funkcje
 
-- lista zamówień pobierana z bazy PostgreSQL,
+- pobieranie zamówień z PostgreSQL,
 - filtrowanie zamówień według statusu,
 - wyszukiwanie po numerze zamówienia i nazwie klienta,
-- łączenie kilku kryteriów wyszukiwania,
+- łączenie kryteriów wyszukiwania,
 - stronicowanie wyników,
-- testy backendu obejmujące filtrowanie i obsługę API.
-- testy frontendu
+- testy backendu i frontendu.
 
 ## Technologie
 
@@ -22,6 +23,7 @@ Projekt ma na celu zaprezentowanie płynnie działającej listy na sporej liczbi
 | Uruchamianie usług | Docker, Docker Compose |
 | Budowanie backendu | Maven |
 | Testy backendu | JUnit, Spring Boot Test, AssertJ |
+| Testy frontendu | Konfiguracja testowa projektu Angular |
 
 ## Jak działa aplikacja
 
@@ -32,9 +34,9 @@ flowchart LR
     API --> Baza["PostgreSQL"]
 ```
 
-Angular wysyła do API parametry, takie jak status, wyszukiwana fraza, numer strony i liczba wyników. Backend buduje zapytanie do PostgreSQL i zwraca pasującą stronę zamówień.
+Angular wysyła do API kryteria wyszukiwania oraz numer i rozmiar strony. Backend w Spring Boot tworzy zapytanie do PostgreSQL i zwraca pasujące zamówienia. Interfejs nie musi pobierać całej tabeli, aby pokazać użytkownikowi potrzebne wyniki.
 
-Filtrowanie i stronicowanie ograniczają liczbę wyników pobieranych i wyświetlanych jednocześnie. Przydatność tego podejścia przy dużych zbiorach danych zależy także od zapytań, indeksów i konfiguracji bazy.
+Filtrowanie i stronicowanie wspierają płynne przeglądanie większych list. Ostateczna wydajność zależy również od zapytań, indeksów i konfiguracji bazy danych.
 
 ## Struktura repozytorium
 
@@ -68,9 +70,9 @@ Uruchom aplikację:
 docker compose up --build
 ```
 
-Po uruchomieniu sprawdź adresy i porty usług w pliku `compose.yaml`. Jeśli konfiguracja wymaga zmiennych środowiskowych, przygotuj lokalny plik `.env` na podstawie wymaganych ustawień. **Nie dodawaj pliku `.env` z hasłami ani innymi sekretami do repozytorium.**
+Po uruchomieniu sprawdź adresy i porty usług w pliku `compose.yaml`. Jeśli konfiguracja wymaga zmiennych środowiskowych, przygotuj lokalny plik `.env` zgodnie z wymaganiami projektu. Nie dodawaj do repozytorium pliku `.env` zawierającego hasła ani inne sekrety.
 
-Zatrzymaj usługi:
+Aby zatrzymać usługi:
 
 ```bash
 docker compose down
@@ -92,18 +94,23 @@ Przykładowe zapytanie do filtrowania zamówień:
 GET /api/orders?status=SHIPPED&search=Anna&page=0&size=20
 ```
 
-Parametry `status`, `search`, `page` i `size` pozwalają filtrować wyniki i pobierać je stronami. Przykład odpowiada testom backendu.
+Parametry:
+
+- `status` — filtruje zamówienia według statusu,
+- `search` — wyszukuje zamówienia, np. po numerze lub nazwie klienta,
+- `page` — wybiera numer strony wyników,
+- `size` — określa liczbę wyników na stronie.
 
 ## Testy i formatowanie backendu
 
-Uruchom testy z katalogu `backend`:
+Uruchom testy backendu z katalogu `backend`:
 
 ```bash
 cd backend
 mvn test
 ```
 
-Sformatuj kod Java przez Spotless:
+Sformatuj kod Java za pomocą Spotless:
 
 ```bash
 mvn spotless:apply
@@ -115,17 +122,19 @@ Sprawdź formatowanie bez zmieniania plików:
 mvn spotless:check
 ```
 
+## Film demonstracyjny
+
+Dodaj nagranie działania aplikacji do `docs/Datalens_Demo.mp4`, a następnie udostępnij je tutaj:
+
+[Obejrzyj film z działania aplikacji](docs/Datalens_Demo.mp4)
+
 ## Rozwój projektu
 
-Projekt pokazuje integrację interfejsu Angular z backendem REST, filtrowanie danych w Spring Data JPA, współpracę z PostgreSQL oraz uruchamianie usług w kontenerach. Testy backendu sprawdzają między innymi filtrowanie po statusie i frazie wyszukiwania.
-
-## Filmik Demonstracyjny
-
-[Obejrzyj film z działania aplikacji](docs/Datalens_Demo.mp4)``
+DataLens prezentuje integrację Angulara z backendem REST, filtrowanie danych za pomocą Spring Data JPA, współpracę z PostgreSQL oraz uruchamianie usług w kontenerach. Projekt zawiera testy backendu i frontendu.
 
 ## Bezpieczeństwo
 
-Nie commituj haseł, tokenów, prywatnych kluczy ani plików `.env`. Przed pierwszym `git push` sprawdź, czy takie dane nie znajdują się w zmianach:
+Nie dodawaj do repozytorium haseł, tokenów, kluczy prywatnych ani plików `.env`. Przed wysłaniem zmian na GitHub sprawdź, co zostało dodane:
 
 ```bash
 git status
