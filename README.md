@@ -124,8 +124,6 @@ mvn spotless:check
 
 ## Film demonstracyjny
 
-Dodaj nagranie działania aplikacji do `docs/Datalens_Demo.mp4`, a następnie udostępnij je tutaj:
-
 [Obejrzyj film z działania aplikacji](docs/Datalens_Demo.mp4)
 
 ## Rozwój projektu
