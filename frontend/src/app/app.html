@@ -1,0 +1,26 @@
+<div class="app-shell" [attr.data-theme]="theme()">
+  <header class="app-header">
+    <a class="brand" routerLink="/dashboard" aria-label="DataLens — strona główna">
+      <span class="brand-mark">D</span>
+      <span>DataLens</span>
+    </a>
+
+    <button
+      class="theme-toggle"
+      type="button"
+      (click)="toggleTheme()"
+      [attr.aria-label]="isDarkMode() ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'"
+      [attr.title]="isDarkMode() ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'"
+    >
+      @if (isDarkMode()) {
+        <span class="theme-icon theme-icon--sun" aria-hidden="true"></span>
+      } @else {
+        <span class="theme-icon theme-icon--moon" aria-hidden="true"></span>
+      }
+    </button>
+  </header>
+
+  <main class="app-content">
+    <router-outlet />
+  </main>
+</div>

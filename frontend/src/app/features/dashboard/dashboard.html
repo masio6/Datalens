@@ -1,0 +1,236 @@
+<section class="dashboard" data-testid="dashboard">
+  <header class="dashboard-header">
+    <div>
+      <p class="dashboard-eyebrow">DATA OVERVIEW</p>
+      <h1>Dashboard</h1>
+      <p class="dashboard-description">Przegląd zamówień i ich aktualnego statusu.</p>
+    </div>
+  </header>
+
+  @if (isLoading()) {
+    <div class="dashboard-message" data-testid="stats-loading">
+      <span class="loading-indicator"></span>
+      <p>Ładowanie statystyk...</p>
+    </div>
+  } @else if (errorMessage()) {
+    <div class="dashboard-message dashboard-error" data-testid="stats-error">
+      {{ errorMessage() }}
+    </div>
+  } @else if (stats(); as currentStats) {
+    <div class="metrics-grid">
+      <article class="metric-card">
+        <div class="metric-card-top">
+          <span class="metric-icon icon-blue">#</span>
+          <span class="metric-caption">WSZYSTKIE</span>
+        </div>
+
+        <p class="metric-label">Wszystkie zamówienia</p>
+        <strong class="metric-value" data-testid="metric-total-orders">
+          {{ currentStats.totalOrders }}
+        </strong>
+        <p class="metric-description">Łączna liczba zamówień w systemie</p>
+      </article>
+
+      <article class="metric-card">
+        <div class="metric-card-top">
+          <span class="metric-icon icon-green">↗</span>
+          <span class="metric-caption">WARTOŚĆ</span>
+        </div>
+
+        <p class="metric-label">Łączna wartość</p>
+        <strong class="metric-value" data-testid="metric-total-value">
+          {{ currentStats.totalValue | currency: 'PLN' : 'symbol-narrow' : '1.2-2' : 'pl-PL' }}
+        </strong>
+        <p class="metric-description">Suma wartości zamówień</p>
+      </article>
+
+      <article class="metric-card">
+        <div class="metric-card-top">
+          <span class="metric-icon icon-orange">◷</span>
+          <span class="metric-caption">W TRAKCIE</span>
+        </div>
+
+        <p class="metric-label">W realizacji</p>
+        <strong class="metric-value" data-testid="metric-processing-orders">
+          {{ currentStats.countsByStatus['PROCESSING'] ?? 0 }}
+        </strong>
+        <p class="metric-description">Zamówienia w trakcie przetwarzania</p>
+      </article>
+
+      <article class="metric-card">
+        <div class="metric-card-top">
+          <span class="metric-icon icon-red">×</span>
+          <span class="metric-caption">ANULOWANE</span>
+        </div>
+
+        <p class="metric-label">Anulowane zamówienia</p>
+        <strong class="metric-value" data-testid="metric-cancelled-orders">
+          {{ currentStats.countsByStatus['CANCELLED'] ?? 0 }}
+        </strong>
+        <p class="metric-description">Zamówienia ze statusem anulowanym</p>
+      </article>
+    </div>
+
+    <section class="dashboard-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Zamówienia według statusu</h2>
+          <p>Rozkład wszystkich zamówień w systemie</p>
+        </div>
+
+        <span class="panel-total"> {{ currentStats.totalOrders }} łącznie </span>
+      </div>
+
+      <div class="status-list">
+        @for (status of statusItems; track status.key) {
+          <div class="status-row">
+            <div class="status-row-header">
+              <span class="status-name" data-testid="dashboard-status-name">
+                <span
+                  class="status-dot"
+                  [class.status-new]="status.key === 'NEW'"
+                  [class.status-processing]="status.key === 'PROCESSING'"
+                  [class.status-shipped]="status.key === 'SHIPPED'"
+                  [class.status-delivered]="status.key === 'DELIVERED'"
+                  [class.status-cancelled]="status.key === 'CANCELLED'"
+                ></span>
+
+                {{ status.label }}
+              </span>
+
+              <span class="status-count">
+                <span data-testid="status-count">
+                  {{ currentStats.countsByStatus[status.key] ?? 0 }}
+                </span>
+
+                <span class="status-percentage" data-testid="status-percentage">
+                  {{
+                    currentStats.totalOrders > 0
+                      ? (((currentStats.countsByStatus[status.key] ?? 0) /
+                          currentStats.totalOrders) *
+                          100 | number: '1.0-1') + '%'
+                      : '0%'
+                  }}
+                </span>
+              </span>
+            </div>
+
+            <progress
+              class="status-progress"
+              data-testid="status-progress"
+              [class.status-new]="status.key === 'NEW'"
+              [class.status-processing]="status.key === 'PROCESSING'"
+              [class.status-shipped]="status.key === 'SHIPPED'"
+              [class.status-delivered]="status.key === 'DELIVERED'"
+              [class.status-cancelled]="status.key === 'CANCELLED'"
+              [value]="currentStats.countsByStatus[status.key] ?? 0"
+              [max]="currentStats.totalOrders || 1"
+              [attr.aria-label]="status.label"
+            >
+              {{ currentStats.countsByStatus[status.key] ?? 0 }}
+              / {{ currentStats.totalOrders }}
+            </progress>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <section class="dashboard-panel recent-orders-panel">
+    <div class="panel-header">
+      <div>
+        <h2>Ostatnie zamówienia</h2>
+        <p>Najnowsze zamówienia w systemie</p>
+      </div>
+
+      <a class="panel-action" routerLink="/orders" data-testid="orders-link">
+        Zobacz wszystkie
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
+
+    @if (isRecentOrdersLoading()) {
+      <div class="recent-orders-message" data-testid="recent-orders-loading">
+        Ładowanie zamówień...
+      </div>
+    } @else if (recentOrdersError()) {
+      <div class="recent-orders-message recent-orders-error" data-testid="recent-orders-error">
+        {{ recentOrdersError() }}
+      </div>
+    } @else if (recentOrders().length > 0) {
+      <div class="recent-orders-table-wrapper">
+        <table class="recent-orders-table" data-testid="recent-orders-table">
+          <thead>
+            <tr>
+              <th>Numer</th>
+              <th>Klient</th>
+              <th>Zamówienie</th>
+              <th>Szt.</th>
+              <th>Status</th>
+              <th>Wartość</th>
+              <th>Data utworzenia</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (order of recentOrders(); track order.id) {
+              <tr data-testid="recent-order-row">
+                <td class="recent-order-number" data-testid="recent-order-number">
+                  {{ order.orderNumber }}
+                </td>
+
+                <td>
+                  <div class="customer-info">
+                    <span class="customer-name" data-testid="customer-name">
+                      {{ order.customerName }}
+                    </span>
+                    <span class="customer-email" data-testid="customer-email">
+                      {{ order.customerEmail }}
+                    </span>
+                  </div>
+                </td>
+
+                <td class="product-summary" data-testid="product-summary">
+                  {{ order.productSummary }}
+                </td>
+
+                <td class="items-count" data-testid="order-items-count">
+                  {{ order.itemsCount }}
+                </td>
+
+                <td>
+                  <span
+                    class="recent-order-status"
+                    data-testid="recent-order-status"
+                    [class.status-new]="order.status === 'NEW'"
+                    [class.status-processing]="order.status === 'PROCESSING'"
+                    [class.status-shipped]="order.status === 'SHIPPED'"
+                    [class.status-delivered]="order.status === 'DELIVERED'"
+                    [class.status-cancelled]="order.status === 'CANCELLED'"
+                  >
+                    {{ statusLabels[order.status] }}
+                  </span>
+                </td>
+
+                <td class="recent-order-amount" data-testid="order-amount">
+                  {{
+                    order.totalAmount
+                      | currency: order.currency : 'symbol-narrow' : '1.2-2' : 'pl-PL'
+                  }}
+                </td>
+
+                <td class="recent-order-date" data-testid="order-created-at">
+                  {{ order.createdAt | date: 'dd.MM.yyyy, HH:mm' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="recent-orders-message" data-testid="recent-orders-empty">
+        Brak zamówień do wyświetlenia.
+      </div>
+    }
+  </section>
+</section>

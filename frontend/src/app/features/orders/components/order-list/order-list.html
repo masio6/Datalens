@@ -1,0 +1,313 @@
+<section class="orders" data-testid="orders-page">
+  <h1>Zamówienia</h1>
+
+  <div class="order-filters" data-testid="orders-filters">
+    <div class="field-wrap">
+      <label for="order-search">Wyszukaj</label>
+      <input
+        id="order-search"
+        class="search-input"
+        type="text"
+        placeholder="Numer zamówienia lub klient..."
+        list="order-search-history"
+        [formField]="orderFilterForm.search"
+        (blur)="rememberSearch()"
+        (keydown.enter)="rememberSearch()"
+        data-testid="orders-search-input"
+      />
+
+      <datalist id="order-search-history" data-testid="orders-search-history">
+        @for (search of searchHistory(); track search) {
+          <option [value]="search" data-testid="orders-search-history-option"></option>
+        }
+      </datalist>
+    </div>
+
+    <div class="field-wrap">
+      <label for="order-status">Status</label>
+      <select
+        id="order-status"
+        class="status-select"
+        [formField]="orderFilterForm.status"
+        data-testid="orders-status-filter"
+      >
+        <option value="">Wszystkie statusy</option>
+        <option value="NEW">Nowe</option>
+        <option value="PROCESSING">W realizacji</option>
+        <option value="SHIPPED">Wysłane</option>
+        <option value="DELIVERED">Dostarczone</option>
+        <option value="CANCELLED">Anulowane</option>
+      </select>
+    </div>
+  </div>
+
+  @if (errorMessage() && orders().length === 0) {
+    <div class="orders-state orders-state--error" role="alert" data-testid="orders-error">
+      <span class="state-icon" aria-hidden="true">!</span>
+      <div>
+        <strong>Nie udało się pobrać zamówień</strong>
+        <p>{{ errorMessage() }}</p>
+      </div>
+    </div>
+  } @else {
+    @if (orders().length > 0) {
+      <div class="orders-summary" data-testid="orders-summary">
+        <p>Liczba zamówień na stronie: {{ orders().length }}</p>
+
+        @if (isLoading()) {
+          <span class="refresh-status" aria-live="polite" data-testid="orders-refresh-status">
+            <span class="mini-spinner" aria-hidden="true"></span>
+            Aktualizuję wyniki...
+          </span>
+        }
+      </div>
+    }
+
+    <div
+      class="table-area"
+      [class.table-area--refreshing]="isLoading() && orders().length > 0"
+      [attr.aria-busy]="isLoading()"
+      data-testid="orders-table-area"
+    >
+      @if (orders().length > 0) {
+        <div class="table-wrapper table-scroll">
+          <table data-testid="orders-table">
+            <thead>
+              <tr>
+                <th>
+                  <button
+                    type="button"
+                    class="sort-button"
+                    (click)="sortBy('orderNumber')"
+                    aria-label="Numer zamówienia — sortuj"
+                    data-testid="sort-order-number"
+                  >
+                    Numer
+                    <span aria-hidden="true" data-testid="sort-icon-order-number">
+                      {{ sortIcon('orderNumber') }}
+                    </span>
+                  </button>
+                </th>
+
+                <th>Klient</th>
+                <th>Zamówienie</th>
+                <th>Szt.</th>
+                <th>Status</th>
+
+                <th>
+                  <button
+                    type="button"
+                    class="sort-button"
+                    (click)="sortBy('totalAmount')"
+                    aria-label="Wartość zamówienia — sortuj"
+                    data-testid="sort-total-amount"
+                  >
+                    Wartość
+                    <span aria-hidden="true" data-testid="sort-icon-total-amount">
+                      {{ sortIcon('totalAmount') }}
+                    </span>
+                  </button>
+                </th>
+
+                <th>
+                  <button
+                    type="button"
+                    class="sort-button"
+                    (click)="sortBy('createdAt')"
+                    aria-label="Data utworzenia — sortuj"
+                    data-testid="sort-created-at"
+                  >
+                    Data utworzenia
+                    <span aria-hidden="true" data-testid="sort-icon-created-at">
+                      {{ sortIcon('createdAt') }}
+                    </span>
+                  </button>
+                </th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (order of orders(); track order.id) {
+                <tr data-testid="orders-row">
+                  <td data-testid="orders-order-number">
+                    {{ order.orderNumber }}
+                  </td>
+
+                  <td>
+                    <div class="customer-info">
+                      <span class="customer-name" data-testid="orders-customer-name">
+                        {{ order.customerName }}
+                      </span>
+                      <span class="customer-email" data-testid="orders-customer-email">
+                        {{ order.customerEmail }}
+                      </span>
+                    </div>
+                  </td>
+
+                  <td class="product-summary" data-testid="orders-product-summary">
+                    {{ order.productSummary }}
+                  </td>
+
+                  <td class="items-count" data-testid="orders-items-count">
+                    {{ order.itemsCount }}
+                  </td>
+
+                  <td>
+                    <span
+                      class="order-status"
+                      [class.status-new]="order.status === 'NEW'"
+                      [class.status-processing]="order.status === 'PROCESSING'"
+                      [class.status-shipped]="order.status === 'SHIPPED'"
+                      [class.status-delivered]="order.status === 'DELIVERED'"
+                      [class.status-cancelled]="order.status === 'CANCELLED'"
+                      data-testid="orders-status"
+                    >
+                      {{ statusLabels[order.status] }}
+                    </span>
+                  </td>
+
+                  <td data-testid="orders-total-amount">
+                    {{ order.totalAmount }} {{ order.currency }}
+                  </td>
+
+                  <td data-testid="orders-created-at">
+                    {{ order.createdAt | date: 'dd.MM.yyyy, HH:mm' : '' : 'pl-PL' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (isLoading()) {
+        <div
+          class="table-wrapper table-scroll table-wrapper--skeleton"
+          data-testid="orders-loading-skeleton"
+        >
+          <table data-testid="orders-table">
+            <thead>
+              <tr>
+                <th>Numer</th>
+                <th>Klient</th>
+                <th>Zamówienie</th>
+                <th>Szt.</th>
+                <th>Status</th>
+                <th>Wartość</th>
+                <th>Data utworzenia</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (row of skeletonRows; track row) {
+                <tr data-testid="orders-skeleton-row">
+                  <td><span class="skeleton-block skeleton-number"></span></td>
+                  <td><span class="skeleton-block skeleton-customer"></span></td>
+                  <td><span class="skeleton-block skeleton-customer"></span></td>
+                  <td><span class="skeleton-block skeleton-number"></span></td>
+                  <td><span class="skeleton-block skeleton-status"></span></td>
+                  <td><span class="skeleton-block skeleton-amount"></span></td>
+                  <td><span class="skeleton-block skeleton-date"></span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="empty-state" data-testid="orders-empty-state">
+          <span class="empty-state-icon" aria-hidden="true">⌕</span>
+          <h2>Brak zamówień</h2>
+          <p data-testid="orders-empty-state-text">
+            Nie znaleziono zamówień dla wybranych filtrów.
+          </p>
+        </div>
+      }
+    </div>
+
+    @if (errorMessage() && orders().length > 0) {
+      <div
+        class="orders-state orders-state--warning"
+        role="alert"
+        data-testid="orders-refresh-warning"
+      >
+        {{ errorMessage() }} Wyświetlam poprzednie wyniki.
+      </div>
+    }
+
+    <div class="pagination" data-testid="orders-pagination">
+      <div class="page-size">
+        <label for="page-size">Wierszy na stronę</label>
+        <input
+          id="page-size"
+          type="number"
+          min="1"
+          max="100"
+          step="1"
+          list="page-size-options"
+          [value]="pagination().size"
+          (change)="changePageSize($event)"
+          data-testid="orders-page-size"
+        />
+
+        <datalist id="page-size-options">
+          <option value="10"></option>
+          <option value="20"></option>
+          <option value="50"></option>
+          <option value="100"></option>
+        </datalist>
+      </div>
+
+      <div class="pagination-controls">
+        <button
+          type="button"
+          aria-label="Pierwsza strona"
+          (click)="firstPage()"
+          [disabled]="totalPages() === 0 || pagination().page === 0"
+          data-testid="first-page-button"
+        >
+          «
+        </button>
+
+        <button
+          type="button"
+          aria-label="Poprzednia strona"
+          (click)="previousPage()"
+          [disabled]="totalPages() === 0 || pagination().page === 0"
+          data-testid="previous-page-button"
+        >
+          ‹
+        </button>
+
+        <span class="page-indicator" data-testid="page-indicator">
+          Strona
+          <strong data-testid="current-page">
+            {{ totalPages() === 0 ? 0 : pagination().page + 1 }}
+          </strong>
+          z <span data-testid="total-pages">{{ totalPages() }}</span>
+        </span>
+
+        <button
+          type="button"
+          aria-label="Następna strona"
+          (click)="nextPage()"
+          [disabled]="totalPages() === 0 || pagination().page >= totalPages() - 1"
+          data-testid="next-page-button"
+        >
+          ›
+        </button>
+
+        <button
+          type="button"
+          aria-label="Ostatnia strona"
+          (click)="lastPage()"
+          [disabled]="totalPages() === 0 || pagination().page >= totalPages() - 1"
+          data-testid="last-page-button"
+        >
+          »
+        </button>
+      </div>
+
+      <span class="total-elements" data-testid="total-elements">
+        Łącznie <strong>{{ totalElements() }}</strong> zamówień
+      </span>
+    </div>
+  }
+</section>
